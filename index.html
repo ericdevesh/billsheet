@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Billsheet: free invoice generator for freelancers and small businesses</title>
+  <meta name="description" content="Make a professional invoice in minutes. Add your logo, choose a template and download a PDF. Free, no sign-up, and your data stays in your browser.">
+  <meta name="theme-color" content="#34309A">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='4' width='18' height='24' rx='2' fill='%23FFE27A' transform='rotate(8 18 16)'/%3E%3Crect x='5' y='4' width='18' height='24' rx='2' fill='%23fff' stroke='%2334309A' stroke-width='2'/%3E%3Cpath d='M9 11h10M9 16h10M9 21h6' stroke='%2334309A' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Courier+Prime:wght@400;700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/invoice.css">
+</head>
+<body data-view="edit">
+  <a class="skip" href="#editor">Skip to the editor</a>
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <svg class="brand-mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="9" y="4" width="18" height="24" rx="2" fill="#FFE27A" transform="rotate(8 18 16)"/>
+        <rect x="5" y="4" width="18" height="24" rx="2" fill="#fff" stroke="#34309A" stroke-width="2"/>
+        <path d="M9 11h10M9 16h10M9 21h6" stroke="#34309A" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">Billsheet</span>
+    </a>
+
+    <span class="save-state" id="save-state" data-state="idle"></span>
+
+    <button class="btn btn-quiet" type="button" data-action="open-list" title="My invoices">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span class="lbl">My invoices</span>
+    </button>
+    <button class="btn btn-quiet" type="button" data-action="new" title="New invoice">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="lbl">New invoice</span>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    <button class="btn" type="button" data-action="print" title="Print">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg>
+      <span class="lbl">Print</span>
+    </button>
+    <button class="btn btn-primary" type="button" data-action="download" id="download-btn" aria-label="Download PDF">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+      <span class="btn-text"><span class="lbl-long">Download </span>PDF</span>
+    </button>
+  </header>
+
+  <main class="app">
+    <!-- ============ Editor ============ -->
+    <section class="editor" id="editor" aria-label="Invoice editor">
+      <div class="editor-intro">
+        <h1>Create an invoice</h1>
+        <p>Fill in the details, choose a design and download a PDF. Everything is saved in this browser. Nothing is uploaded.</p>
+        <p class="sample-line" id="sample-line"><button type="button" class="link-btn" data-action="sample">Fill with sample details</button> to see how it looks.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Editor sections">
+        <button class="tab" type="button" role="tab" id="tab-details" data-tab="details" aria-controls="panel-details" aria-selected="true">Details</button>
+        <button class="tab" type="button" role="tab" id="tab-design" data-tab="design" aria-controls="panel-design" aria-selected="false" tabindex="-1">Design</button>
+      </div>
+
+      <!-- Details -->
+      <div class="panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details">
+        <section class="group" aria-labelledby="h-business">
+          <h2 id="h-business">Your business</h2>
+          <div class="fields">
+            <div class="drop-row">
+              <label class="drop" data-drop="logo">
+                <input class="sr-only" type="file" id="logo-input" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" data-file="logo">
+                <span class="drop-thumb" id="logo-thumb"></span>
+                <span class="drop-text">
+                  <strong id="logo-title">Add your logo</strong>
+                  <span>PNG, JPG or SVG. Drop a file here or click to choose one.</span>
+                </span>
+              </label>
+              <button type="button" class="btn btn-small" data-action="remove-logo" id="remove-logo" hidden>Remove</button>
+            </div>
+            <label class="field"><span>Business name</span><input class="input" data-bind="business.name" autocomplete="organization" placeholder="Your name or company"></label>
+            <div class="row">
+              <label class="field"><span>Email</span><input class="input" type="email" data-bind="business.email" autocomplete="email"></label>
+              <label class="field"><span>Phone</span><input class="input" type="tel" data-bind="business.phone" autocomplete="tel"></label>
+            </div>
+            <label class="field"><span>Address</span><textarea class="input autogrow" rows="2" data-bind="business.address" autocomplete="street-address"></textarea></label>
+            <label class="field"><span>Website <span class="opt">(optional)</span></span><input class="input" data-bind="business.website" inputmode="url" autocomplete="url"></label>
+            <div class="row row-narrow-first">
+              <label class="field"><span>Tax ID name</span><input class="input" data-bind="business.taxLabel" placeholder="Tax ID"></label>
+              <label class="field"><span>Tax ID number <span class="opt">(optional)</span></span><input class="input" data-bind="business.taxId"></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="h-client">
+          <h2 id="h-client">Bill to</h2>
+          <div class="fields">
+            <label class="field"><span>Client name</span><input class="input" data-bind="client.name" autocomplete="off" placeholder="Person or company"></label>
+            <div class="row">
+              <label class="field"><span>Email</span><input class="input" type="email" data-bind="client.email" autocomplete="off"></label>
+              <label class="field"><span>Phone</span><input class="input" type="tel" data-bind="client.phone" autocomplete="off"></label>
+            </div>
+            <label class="field"><span>Address</span><textarea class="input autogrow" rows="2" data-bind="client.address" autocomplete="off"></textarea></label>
+            <label class="field"><span><span id="client-tax-label">Client tax ID</span> <span class="opt">(optional)</span></span><input class="input" data-bind="client.taxId" autocomplete="off"></label>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="h-details">
+          <h2 id="h-details">Invoice details</h2>
+          <div class="fields">
+            <div class="row">
+              <label class="field"><span>Document</span>
+                <select class="input" data-bind="docType">
+                  <option value="invoice">Invoice</option>
+                  <option value="tax">Tax invoice</option>
+                  <option value="proforma">Proforma invoice</option>
+                  <option value="quote">Quote</option>
+                  <option value="estimate">Estimate</option>
+                  <option value="receipt">Receipt</option>
+                </select>
+              </label>
+              <label class="field"><span id="number-label">Invoice no.</span><input class="input" data-bind="number" autocomplete="off"></label>
+            </div>
+            <div class="row">
+              <label class="field"><span>Issue date</span><input class="input" type="date" data-bind="issueDate"></label>
+              <label class="field" id="terms-field"><span id="terms-label">Payment terms</span>
+                <select class="input" id="terms" data-bind="terms">
+                  <option value="0">Due on receipt</option>
+                  <option value="7">7 days</option>
+                  <option value="14">14 days</option>
+                  <option value="15">15 days</option>
+                  <option value="30">30 days</option>
+                  <option value="45">45 days</option>
+                  <option value="60">60 days</option>
+                  <option value="custom">Custom date</option>
+                </select>
+              </label>
+            </div>
+            <div class="row">
+              <label class="field"><span id="due-label">Due date</span><input class="input" type="date" data-bind="dueDate"></label>
+              <label class="field"><span>Reference <span class="opt">(optional)</span></span><input class="input" data-bind="reference" placeholder="PO or project"></label>
+            </div>
+            <label class="field"><span>Currency</span><select class="input" id="currency" data-bind="currency"></select></label>
+          </div>
+        </section>
+
+        <section class="group" id="group-items" aria-labelledby="h-items">
+          <h2 id="h-items">Items</h2>
+          <p class="hint">The first line is the item name. Press Enter to add details under it.</p>
+          <ol class="items-list" id="items-list"></ol>
+          <button type="button" class="btn btn-add" data-action="add-item">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add item
+          </button>
+        </section>
+
+        <section class="group" id="group-totals" aria-labelledby="h-totals">
+          <h2 id="h-totals">Totals</h2>
+          <div class="sum">
+            <div class="sum-row">
+              <span class="sum-label">Subtotal</span>
+              <span class="sum-figure" id="sum-subtotal"></span>
+            </div>
+            <div class="sum-row">
+              <label class="sum-label" for="discount-value">Discount</label>
+              <div class="combo">
+                <input class="input num" id="discount-value" type="number" min="0" step="any" inputmode="decimal" data-bind="discount.value" placeholder="0">
+                <select class="input" id="discount-type" data-bind="discount.type" aria-label="Discount type">
+                  <option value="percent">%</option>
+                  <option value="fixed">USD</option>
+                </select>
+              </div>
+            </div>
+            <div class="sum-taxes">
+              <div class="sum-row">
+                <span class="sum-label">Tax</span>
+                <button type="button" class="btn btn-small" data-action="add-tax">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Add tax
+                </button>
+              </div>
+              <ul class="tax-list" id="tax-list"></ul>
+            </div>
+            <div class="sum-row">
+              <label class="sum-label" for="shipping">Shipping <span class="opt">(optional)</span></label>
+              <input class="input num" id="shipping" type="number" min="0" step="any" inputmode="decimal" data-bind="shipping" placeholder="0">
+            </div>
+            <div class="sum-row">
+              <label class="sum-label" for="paid">Amount paid <span class="opt">(optional)</span></label>
+              <input class="input num" id="paid" type="number" min="0" step="any" inputmode="decimal" data-bind="paid" placeholder="0">
+            </div>
+            <div class="sum-row sum-row-total" id="sum-total-row" hidden>
+              <span class="sum-label">Total</span>
+              <span class="sum-figure" id="sum-total"></span>
+            </div>
+            <div class="sum-due">
+              <span id="sum-due-label">Balance due</span>
+              <strong id="sum-due"></strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="h-notes">
+          <h2 id="h-notes">Payment and notes</h2>
+          <div class="fields">
+            <label class="field"><span>Payment details</span><textarea class="input autogrow" rows="3" data-bind="payment" placeholder="Bank transfer details, a payment link or other ways to pay"></textarea></label>
+            <label class="field"><span>Notes</span><textarea class="input autogrow" rows="2" data-bind="notes" placeholder="A thank-you note, or your terms"></textarea></label>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="h-sign">
+          <h2 id="h-sign">Signature <span class="opt">(optional)</span></h2>
+          <div class="fields">
+            <div class="drop-row">
+              <label class="drop" data-drop="signature">
+                <input class="sr-only" type="file" id="sign-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-file="signature">
+                <span class="drop-thumb drop-thumb-wide" id="sign-thumb"></span>
+                <span class="drop-text">
+                  <strong id="sign-title">Add a signature image</strong>
+                  <span>A PNG with a transparent background works best.</span>
+                </span>
+              </label>
+              <button type="button" class="btn btn-small" data-action="remove-signature" id="remove-signature" hidden>Remove</button>
+            </div>
+            <label class="field"><span>Signed by</span><input class="input" data-bind="signName" placeholder="Your name"></label>
+          </div>
+        </section>
+
+        <p class="editor-foot">Free to use, no account needed. Invoices are stored only in this browser, so clearing your browser data deletes them. Download a PDF of anything you need to keep.</p>
+      </div>
+
+      <!-- Design -->
+      <div class="panel" id="panel-design" role="tabpanel" aria-labelledby="tab-design" hidden>
+        <section class="group" aria-labelledby="h-template">
+          <h2 id="h-template">Template</h2>
+          <p class="hint">Each preview uses your details.</p>
+          <div class="thumbs" id="thumbs"></div>
+        </section>
+
+        <section class="group" aria-labelledby="h-color">
+          <h2 id="h-color">Accent color</h2>
+          <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="h-color"></div>
+        </section>
+
+        <section class="group" aria-labelledby="h-type">
+          <h2 id="h-type">Type and layout</h2>
+          <div class="fields">
+            <label class="field"><span>Font</span>
+              <select class="input" data-bind="design.font">
+                <option value="default">Template default</option>
+                <option value="grotesk">Clean sans (Hanken Grotesk)</option>
+                <option value="serif">Serif (Source Serif)</option>
+                <option value="geometric">Rounded (Manrope)</option>
+                <option value="typewriter">Typewriter (Courier Prime)</option>
+              </select>
+            </label>
+            <fieldset class="field fieldset">
+              <legend>Paper size</legend>
+              <div class="seg">
+                <label><input type="radio" name="paper" value="a4" data-bind="design.paper"><span>A4</span></label>
+                <label><input type="radio" name="paper" value="letter" data-bind="design.paper"><span>US Letter</span></label>
+              </div>
+            </fieldset>
+            <label class="field"><span>Logo size</span><input class="range" type="range" min="36" max="120" step="2" data-bind="design.logoSize"></label>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="h-stamp">
+          <h2 id="h-stamp">Status stamp</h2>
+          <p class="hint">Adds a rubber stamp to the invoice, for example once it's paid.</p>
+          <div class="seg seg-wrap" role="radiogroup" aria-labelledby="h-stamp">
+            <label><input type="radio" name="status" value="none" data-bind="status"><span>None</span></label>
+            <label><input type="radio" name="status" value="paid" data-bind="status"><span>Paid</span></label>
+            <label><input type="radio" name="status" value="unpaid" data-bind="status"><span>Unpaid</span></label>
+            <label><input type="radio" name="status" value="overdue" data-bind="status"><span>Overdue</span></label>
+            <label><input type="radio" name="status" value="draft" data-bind="status"><span>Draft</span></label>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ Preview ============ -->
+    <section class="desk" id="desk" aria-label="Invoice preview">
+      <div class="sheet-stack" id="sheet-stack">
+        <div class="sheet" id="preview"></div>
+      </div>
+      <p class="desk-note">Click anything on the invoice to edit it.</p>
+    </section>
+  </main>
+
+  <nav class="mobile-switch" aria-label="View">
+    <button type="button" data-view="edit" aria-pressed="true">Edit</button>
+    <button type="button" data-view="preview" aria-pressed="false">Preview</button>
+  </nav>
+
+  <dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <h2 id="drawer-title">My invoices</h2>
+      <button type="button" class="icon-btn" data-action="close-list" aria-label="Close">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-tools">
+      <input class="input" type="search" id="list-search" placeholder="Search by client or number" aria-label="Search invoices" autocomplete="off">
+    </div>
+    <ul class="inv-list" id="inv-list"></ul>
+    <p class="drawer-note">Saved in this browser only.</p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="print-root"></div>
+  <style id="page-style"></style>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="js/templates.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
