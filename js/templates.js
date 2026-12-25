@@ -96,6 +96,7 @@ window.InvoiceTemplates = (function () {
     if (has(c.address)) out.push(multiline(c.address.trim()));
     [c.email, c.phone].forEach((v) => { if (has(v)) out.push(esc(v.trim())); });
     if (has(c.taxId)) out.push(`${esc(ctx.inv.business.taxLabel || 'Tax ID')}: ${esc(c.taxId.trim())}`);
+    if (has(c.placeOfSupply)) out.push(`Place of supply: ${esc(c.placeOfSupply.trim())}`);
     const lines = out.length ? out.join('<br>') : ph(ctx, 'Client address and email');
     return `<div class="client"${ed(ctx, 'client.name')}><div class="client-name">${text(ctx, c.name, 'Client name')}</div>${lines ? `<div class="client-lines">${lines}</div>` : ''}</div>`;
   }
@@ -109,15 +110,16 @@ window.InvoiceTemplates = (function () {
     const rows = [
       [L.number, number(ctx), 'number'],
       ['Issue date', issued(ctx), 'issueDate'],
-      [L.due, esc(L.dueValue), 'dueDate'],
     ];
+    if (L.dueValue || ctx.preview) rows.push([L.due, esc(L.dueValue) || ph(ctx, 'Date'), 'dueDate']);
     if (reference(ctx)) rows.push(['Reference', reference(ctx), 'reference']);
     return `<dl class="meta">${rows.map(([k, v, key]) => `<div${ed(ctx, key)}><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
   }
 
   function itemsTable(ctx, opt = {}) {
     const rows = ctx.totals.items.filter((it) => ctx.preview || has(it.description) || it.amount);
-    const cols = opt.numbered ? 5 : 4;
+    const codes = ctx.inv.showCodes;
+    const cols = 4 + (opt.numbered ? 1 : 0) + (codes ? 1 : 0);
     let body = rows.map((it, i) => {
       const lines = it.description.replace(/\s+$/, '').split(/\r?\n/);
       const name = lines.shift();
@@ -128,14 +130,15 @@ window.InvoiceTemplates = (function () {
       return `<tr class="brk"${ed(ctx, 'item:' + it.id)}>` +
         (opt.numbered ? `<td class="c-num">${i + 1}</td>` : '') +
         `<td class="c-desc">${desc}</td>` +
+        (codes ? `<td class="c-code">${esc(it.code.trim())}</td>` : '') +
         `<td class="c-qty">${esc(ctx.qty(it.qty))}</td>` +
-        `<td class="c-rate">${esc(ctx.money(it.rate))}</td>` +
+        `<td class="c-rate">${esc(ctx.rate(it.rate))}</td>` +
         `<td class="c-amt">${esc(ctx.money(it.amount))}</td></tr>`;
     }).join('');
     if (!rows.length) body = `<tr><td colspan="${cols}">&nbsp;</td></tr>`;
     return `<table class="items"${ed(ctx, 'items')}>` +
-      `<colgroup>${opt.numbered ? '<col class="c-num">' : ''}<col class="c-desc"><col class="c-qty"><col class="c-rate"><col class="c-amt"></colgroup>` +
-      `<thead><tr>${opt.numbered ? '<th class="c-num">#</th>' : ''}<th class="c-desc">Description</th><th class="c-qty">Qty</th><th class="c-rate">Rate</th><th class="c-amt">Amount</th></tr></thead>` +
+      `<colgroup>${opt.numbered ? '<col class="c-num">' : ''}<col class="c-desc">${codes ? '<col class="c-code">' : ''}<col class="c-qty"><col class="c-rate"><col class="c-amt"></colgroup>` +
+      `<thead><tr>${opt.numbered ? '<th class="c-num">#</th>' : ''}<th class="c-desc">Description</th>${codes ? `<th class="c-code">${esc(ctx.labels.code)}</th>` : ''}<th class="c-qty">Qty</th><th class="c-rate">Rate</th><th class="c-amt">Amount</th></tr></thead>` +
       `<tbody>${body}</tbody></table>`;
   }
 
@@ -144,11 +147,12 @@ window.InvoiceTemplates = (function () {
     const row = (k, v, c = '') => `<div class="tr ${c}"><span>${k}</span><span>${v}</span></div>`;
     let h = row('Subtotal', m(T.subtotal));
     if (T.discount > 0) {
-      const label = inv.discount.type === 'percent' ? `Discount (${esc(ctx.pct(inv.discount.value))}%)` : 'Discount';
+      const label = inv.discount.type === 'percent' ? `Discount (${esc(ctx.pct(T.discountPct))}%)` : 'Discount';
       h += row(label, '&minus;' + m(T.discount));
     }
     T.taxes.forEach((t) => {
-      h += row(`${esc(has(t.label) ? t.label.trim() : 'Tax')}${t.rate ? ` (${esc(ctx.pct(t.rate))}%)` : ''}`, m(t.amount));
+      if (t.blank && !ctx.preview) return; // a tax with no rate yet stays off the final copy
+      h += row(`${esc(has(t.label) ? t.label.trim() : 'Tax')}${!t.blank ? ` (${esc(ctx.pct(t.rate))}%)` : ''}`, m(t.amount));
     });
     if (T.shipping > 0) h += row('Shipping', m(T.shipping));
     if (T.paid > 0) {
@@ -156,6 +160,7 @@ window.InvoiceTemplates = (function () {
       h += row('Amount paid', '&minus;' + m(T.paid));
     }
     h += row(esc(L.balance), m(T.due), 'tr-due');
+    if (L.words) h += `<div class="tr-words">${esc(L.words)}</div>`;
     return `<div class="totals brk ${cls}"${ed(ctx, 'totals')}>${h}</div>`;
   }
 
@@ -182,7 +187,7 @@ window.InvoiceTemplates = (function () {
   const STAMPS = { paid: 'Paid', unpaid: 'Unpaid', overdue: 'Overdue', draft: 'Draft' };
   const stamp = (ctx) => (STAMPS[ctx.inv.status] ? `<div class="stamp stamp-${ctx.inv.status}"><span>${STAMPS[ctx.inv.status]}</span></div>` : '');
 
-  const labelBlock = (label, value, key, ctx, valueCls = '') => `<div${key ? ed(ctx, key) : ''}><div class="label">${esc(label)}</div><div class="${valueCls}">${value}</div></div>`;
+  const labelBlock = (label, value, key, ctx, valueCls = '') => (!value && !ctx.preview ? '<div></div>' : `<div${key ? ed(ctx, key) : ''}><div class="label">${esc(label)}</div><div class="${valueCls}">${value || ph(ctx, 'Date')}</div></div>`);
 
   /* ---------- Templates ---------- */
   function classic(ctx) {
@@ -200,7 +205,7 @@ ${stamp(ctx)}`;
   }
 
   function modern(ctx) {
-    const L = ctx.labels, T = ctx.totals;
+    const L = ctx.labels;
     const lg = logo(ctx);
     const ref = reference(ctx);
     return `
@@ -213,7 +218,7 @@ ${stamp(ctx)}`;
     <div><div class="label">${esc(L.billTo)}</div>${client(ctx)}</div>
     <div${ed(ctx, 'issueDate')}><div class="label">Issue date</div><div class="md-val">${issued(ctx)}</div>${ref ? `<div class="label md-gap">Reference</div><div class="md-val">${ref}</div>` : ''}</div>
     ${labelBlock(L.due, esc(L.dueValue), 'dueDate', ctx, 'md-val')}
-    ${labelBlock(L.balance, esc(ctx.money(T.due)), 'totals', ctx, 'md-amount')}
+    ${labelBlock(L.headline, esc(ctx.money(L.headlineAmount)), 'totals', ctx, 'md-amount')}
   </section>
   ${itemsTable(ctx)}
   <div class="md-bottom brk">${notes(ctx) || '<div></div>'}${totals(ctx)}</div>
@@ -244,7 +249,7 @@ ${stamp(ctx)}`;
   }
 
   function bold(ctx) {
-    const L = ctx.labels, T = ctx.totals;
+    const L = ctx.labels;
     const ref = reference(ctx);
     return `
 <header class="bd-top brk">
@@ -253,7 +258,7 @@ ${stamp(ctx)}`;
 </header>
 <h1 class="doc-title brk${L.title.length > 9 ? ' is-long' : ''}">${esc(L.title)}</h1>
 <section class="bd-strip brk">
-  ${labelBlock(L.balance, esc(ctx.money(T.due)), 'totals', ctx, 'bd-amount')}
+  ${labelBlock(L.headline, esc(ctx.money(L.headlineAmount)), 'totals', ctx, 'bd-amount')}
   ${labelBlock(L.due, esc(L.dueValue), 'dueDate', ctx, 'bd-val')}
   ${labelBlock(L.number, number(ctx), 'number', ctx, 'bd-val')}
 </section>
@@ -278,11 +283,12 @@ ${stamp(ctx)}`;
   </header>
   <section class="cb-grid brk">
     <div class="cb-cell"><div class="label">${esc(L.billTo)}</div>${client(ctx)}</div>
-    <div class="cb-cell"${ed(ctx, 'issueDate')}><div class="label">Issue date</div><div class="cb-val">${issued(ctx)}</div><div class="label cb-gap">${esc(L.due)}</div><div class="cb-val">${esc(L.dueValue)}</div></div>
+    <div class="cb-cell"${ed(ctx, 'issueDate')}><div class="label">Issue date</div><div class="cb-val">${issued(ctx)}</div><div class="label cb-gap">${esc(L.due)}</div><div class="cb-val">${esc(L.dueValue) || '&nbsp;'}</div></div>
     <div class="cb-cell"${ed(ctx, 'reference')}><div class="label">Reference</div><div class="cb-val">${ref || '&nbsp;'}</div></div>
   </section>
   <div class="cb-table">
     <span class="cb-rule" style="left:36px"></span>
+    ${ctx.inv.showCodes ? '<span class="cb-rule" style="right:384px"></span>' : ''}
     <span class="cb-rule" style="right:300px"></span>
     <span class="cb-rule" style="right:236px"></span>
     <span class="cb-rule" style="right:124px"></span>
@@ -300,7 +306,7 @@ ${stamp(ctx)}`;
   const TEMPLATES = { classic, modern, minimal, bold, carbon };
   const FONTS = ['grotesk', 'serif', 'geometric', 'typewriter'];
 
-  /* ctx: { inv, totals, labels, preview, edit, paper, money, qty, pct, date, img } */
+  /* ctx: { inv, totals, labels, preview, edit, paper, money, rate, qty, pct, date, img } */
   function render(ctx) {
     const d = ctx.inv.design;
     const id = TEMPLATES[d.template] ? d.template : 'classic';
