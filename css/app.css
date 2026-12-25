@@ -228,7 +228,12 @@ input[type="date"].input { min-height: 40px; }
 .input.num { text-align: right; font-variant-numeric: tabular-nums; }
 .range { width: 100%; accent-color: var(--carbon); }
 
-.warn { margin: 0; font-size: 13px; font-weight: 600; color: #a5202f; }
+/* Errors sit right under the field they are about */
+.field-error { display: block; margin: 0; font-size: 13px; line-height: 1.35; font-weight: 600; color: #a5202f; overflow-wrap: anywhere; }
+.item .field-error { grid-column: 2; margin-top: 6px; }
+:is(.sum-row, .tax-row) .field-error { grid-column: 1 / -1; margin-top: -6px; text-align: right; }
+.input[aria-invalid="true"] { border-color: var(--stamp); background-color: #fdf1f2; }
+.input[aria-invalid="true"]:focus { border-color: var(--stamp); background-color: #fff; box-shadow: 0 0 0 3px #f6cfd4; }
 .check { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
 .check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--carbon); }
 .items-options { margin: 0 0 14px; }
@@ -537,6 +542,7 @@ input[type="date"].input { min-height: 40px; }
   border: 0; background: none; text-align: left; font-size: 14.5px;
 }
 .check-row:hover { background: var(--field); }
+.check-field { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .check-go { font-weight: 700; color: var(--carbon); }
 .check-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 

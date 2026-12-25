@@ -9,8 +9,9 @@
   const BACKUP_KEY = 'billsheet:last-backup';
   const Tpl = window.InvoiceTemplates;
   const Core = window.BillsheetCore;
+  const Rules = window.BillsheetRules;
   const Pdf = window.InvoicePdf;
-  const { num, has, round, digits, compute } = Core;
+  const { num, has, isNumber, round, digits, compute } = Core;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -425,6 +426,7 @@
       touch();
       updateImageFields();
       queueRender();
+      imageError(target, '');
       toast(target === 'logo' ? 'Logo added' : 'Signature added');
     } catch (err) {
       const msg = err && err.message === 'type'
@@ -432,8 +434,14 @@
         : err && err.message === 'size'
           ? 'That image is over 8 MB. Choose a smaller file.'
           : "Couldn't read that image. Try a different file.";
-      toast(msg, 'error');
+      imageError(target, msg);
     }
+  }
+
+  function imageError(target, msg) {
+    const el = $(target === 'logo' ? '#logo-error' : '#sign-error');
+    el.textContent = msg;
+    el.hidden = !msg;
   }
 
   /* ---------- Elements ---------- */
@@ -515,6 +523,8 @@
   function buildStatic() {
     $('#currency').innerHTML = CURRENCIES.map(([c, n]) => `<option value="${c}">${c}, ${esc(n)}</option>`).join('');
 
+    $('#states').innerHTML = Rules.STATES.map((s) => `<option value="${esc(s)}"></option>`).join('');
+
     $('#swatches').innerHTML = SWATCHES.map(([c, n]) =>
       `<label class="swatch" title="${n}"><input type="radio" name="accent" value="${c}" data-bind="design.accent"><span class="swatch-dot" style="--c:${c}"></span><span class="sr-only">${n}</span></label>`
     ).join('') +
@@ -560,6 +570,7 @@
     updateDocTypeUI();
     syncAccentUI();
     autogrowAll();
+    resetErrors();
   }
 
   function autogrow(el) {
@@ -604,7 +615,7 @@
   }
   function autofillClient() {
     const c = inv.client;
-    const put = (values) => CLIENT_FIELDS.forEach((k) => { c[k] = String(values[k] || ''); setField(`client.${k}`, c[k]); });
+    const put = (values) => CLIENT_FIELDS.forEach((k) => { c[k] = String(values[k] || ''); setField(`client.${k}`, c[k]); if (c[k]) visited.add(`client.${k}`); });
     // Still typing after a match ("Ram" on the way to "Ramesh"): take the details back out.
     if (autofilled && CLIENT_FIELDS.every((k) => c[k] === autofilled[k])) put({});
     autofilled = null;
@@ -617,51 +628,118 @@
     updateDocTypeUI();
   }
 
-  /* ---------- Checks before sending ---------- */
-  const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i;
-  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const dueTooEarly = () => inv.docType !== 'receipt' && has(inv.dueDate) && has(inv.issueDate) && inv.dueDate < inv.issueDate;
+  /* ---------- Errors under the fields ----------
+     A message appears when you leave a field, not while you're still typing, and
+     goes away as soon as the value is right. js/rules.js decides what is wrong. */
+  let shown = new Map();       // field key -> message on screen
+  const visited = new Set();   // fields that are filled in and left, so may show one
+  const leaving = [];          // fields just left, waiting for the click to finish
+  let settled = false;         // true when new messages may appear on the next pass
+  let instant = null;          // a field whose mistake is certain already
 
-  function checks() {
-    const T = compute(inv);
-    const d = DOC_TYPES[inv.docType];
-    const out = [];
-    const add = (key, text) => out.push({ key, text });
-    const taxLabel = inv.business.taxLabel.trim() || 'Tax ID';
-    if (!has(inv.business.name)) add('business.name', 'Your business name is missing');
-    if (has(inv.business.email) && !EMAIL.test(inv.business.email.trim())) add('business.email', 'Your email address looks incomplete');
-    if (inv.docType === 'tax' && !has(inv.business.taxId)) add('business.taxId', `Your ${taxLabel} is missing from this tax invoice`);
-    if (!has(inv.client.name)) add('client.name', 'The client name is missing');
-    if (has(inv.client.email) && !EMAIL.test(inv.client.email.trim())) add('client.email', "The client's email address looks incomplete");
-    if (/^gstin/i.test(taxLabel)) {
-      if (has(inv.business.taxId) && !GSTIN.test(inv.business.taxId.trim())) add('business.taxId', "Your GSTIN isn't in the usual 15-character format");
-      if (has(inv.client.taxId) && !GSTIN.test(inv.client.taxId.trim())) add('client.taxId', "The client's GSTIN isn't in the usual 15-character format");
+  function keyOf(el) {
+    if (el.dataset.bind) return el.dataset.bind;
+    const row = el.closest('[data-id]');
+    if (row && el.dataset.itemField) return `item.${row.dataset.id}.${el.dataset.itemField}`;
+    if (row && el.dataset.taxField) return `tax.${row.dataset.id}.${el.dataset.taxField}`;
+    return null;
+  }
+  function fieldEl(key) {
+    const m = /^(item|tax)\.(.+)\.(\w+)$/.exec(key);
+    if (m) return $(`[data-id="${CSS.escape(m[2])}"] [data-${m[1]}-field="${m[3]}"]`, m[1] === 'item' ? itemsEl : taxesEl);
+    return $(`[data-bind="${CSS.escape(key)}"]`, $('#panel-details'));
+  }
+
+  const problems = (T = compute(inv)) => Rules.check(inv, {
+    totals: T, region: REGION, doc: DOC_TYPES[inv.docType], clash: numberClash(),
+    money: (n) => money(n, inv.currency),
+    incomplete: (key) => fieldEl(key).validity.badInput,
+  });
+
+  function paintError(key, text) {
+    const el = fieldEl(key);
+    if (!el) return;
+    const id = `err-${key.replace(/[^\w-]/g, '_')}`;
+    let note = document.getElementById(id);
+    if (!text) {
+      if (note) note.remove();
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-describedby');
+      return;
     }
-    if (!has(inv.number)) add('number', `The ${d.number.replace(' no.', ' number').toLowerCase()} is missing`);
-    else if (numberClash()) add('number', `${inv.number.trim()} is already used on another document`);
-    if (!has(inv.issueDate)) add('issueDate', 'The issue date is missing');
-    if (dueTooEarly()) add('dueDate', `The ${d.due.toLowerCase()} date is before the issue date`.replace('date date', 'date'));
-    const filled = T.items.filter((it) => has(it.description) || it.amount);
-    const unnamed = filled.find((it) => !has(it.description));
-    if (!filled.length) add('items', 'There are no items yet');
-    else if (unnamed) add(`item:${unnamed.id}`, 'An item has an amount but no description');
-    else if (filled.every((it) => !it.amount)) add(`item:${filled[0].id}`, 'Every item has an amount of zero');
-    return out;
+    if (!note) {
+      note = document.createElement('small');
+      note.id = id;
+      note.className = 'field-error';
+      note.setAttribute('aria-hidden', 'true'); // read out through aria-describedby, not as part of the label
+      note.style.order = 1 + ['description', 'code', 'qty', 'rate'].indexOf(el.dataset.itemField); // same order as the boxes
+      el.closest('.item, .field, .sum-row, .tax-row').appendChild(note);
+    }
+    if (note.textContent !== text) note.textContent = text;
+    el.setAttribute('aria-invalid', 'true');
+    el.setAttribute('aria-describedby', id);
   }
 
-  function updateWarnings() {
-    const show = (id, text) => { const el = $(id); el.hidden = !text; if (el.textContent !== text) el.textContent = text; };
-    show('#number-warn', numberClash() ? `${inv.number.trim()} is already used on another document.` : '');
-    show('#date-warn', dueTooEarly() ? 'This is before the issue date.' : '');
+  function refreshErrors(T) {
+    const next = new Map();
+    problems(T).forEach((p) => {
+      if (!next.has(p.key) && visited.has(p.key) && (settled || p.key === instant || shown.has(p.key))) next.set(p.key, p.text);
+    });
+    const fresh = Array.from(next).filter(([key, text]) => shown.get(key) !== text).map(([, text]) => text);
+    new Set([...shown.keys(), ...next.keys()]).forEach((key) => paintError(key, next.get(key)));
+    if (fresh.length) $('#error-live').textContent = fresh.join('. ');
+    shown = next;
+    settled = false;
+    instant = null;
   }
 
-  /* Point out missing details once, but never block: the user may mean it. */
+  /* A different invoice is on screen: check what is filled in, stay quiet about blanks. */
+  function resetErrors() {
+    leaving.length = 0;
+    visited.clear();
+    $$('[data-bind], [data-item-field], [data-tax-field]', $('#panel-details')).forEach((el) => { if (has(el.value)) visited.add(keyOf(el)); });
+    imageError('logo', '');
+    imageError('signature', '');
+    settled = true;
+  }
+
+  function leftField(e) {
+    const key = keyOf(e.target);
+    if (!key || (e.type === 'change' && e.target.type === 'date')) return; // a date changes with every digit of the year
+    leaving.push(key);
+    if (!pointerDown) setTimeout(settleLeft);
+  }
+  function settleLeft() {
+    if (!leaving.length) return;
+    leaving.splice(0).forEach((key) => visited.add(key));
+    settled = true;
+    refreshErrors();
+  }
+  /* A message pushes the page down. Wait for the click that left the field to
+     finish, or the button under the pointer would move away and miss it. */
+  let pointerDown = false;
+  function trackPointer() {
+    document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+    const up = () => { pointerDown = false; setTimeout(settleLeft, 50); };
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', up, true);
+    window.addEventListener('blur', up);
+  }
+
+  /* Before a PDF, print or share: list everything wrong or missing. Values the invoice
+     can't use must be fixed. The rest is pointed out, and the user may carry on. */
   let pendingRun = null;
   function guard(run) {
-    const list = checks();
+    const list = problems();
+    list.forEach((p) => visited.add(p.key));
+    settled = true;
+    refreshErrors();
     if (!list.length) { run(); return; }
-    pendingRun = run;
-    $('#check-list').innerHTML = list.map((c) => `<li><button type="button" class="check-row" data-action="check-fix" data-key="${esc(c.key)}"><span>${esc(c.text)}</span><span class="check-go">Fix</span></button></li>`).join('');
+    const blocked = list.some((p) => p.block);
+    pendingRun = blocked ? null : run;
+    $('#check-title').textContent = blocked ? `Fix ${list.length > 1 ? 'these' : 'this'} before you send` : 'Check before you send';
+    $('[data-action="check-continue"]').hidden = blocked;
+    $('#check-list').innerHTML = list.map((p) => `<li><button type="button" class="check-row" data-action="check-fix" data-key="${esc(p.key)}"><span><span class="check-field">${esc(p.label)}</span>${esc(p.text)}</span><span class="check-go">Fix</span></button></li>`).join('');
     $('#check-dialog').showModal();
   }
 
@@ -704,8 +782,8 @@
         </div>
         <div class="item-nums">
           ${inv.showCodes ? `<label class="mini"><span>${codeLabel}</span><input class="input" data-item-field="code" value="${esc(it.code)}" autocomplete="off"></label>` : ''}
-          <label class="mini"><span>Qty</span><input class="input num" type="number" min="0" step="any" inputmode="decimal" data-item-field="qty" value="${esc(it.qty)}"></label>
-          <label class="mini"><span>Rate</span><input class="input num" type="number" step="any" inputmode="decimal" data-item-field="rate" value="${esc(it.rate)}" placeholder="0.00"></label>
+          <label class="mini"><span>Qty</span><input class="input num" inputmode="decimal" autocomplete="off" data-item-field="qty" value="${esc(it.qty)}"></label>
+          <label class="mini"><span>Rate</span><input class="input num" inputmode="decimal" autocomplete="off" data-item-field="rate" value="${esc(it.rate)}" placeholder="0.00"></label>
           <div class="mini item-amount"><span>Amount</span><output data-amount></output></div>
         </div>
       </li>`).join('');
@@ -752,7 +830,7 @@
     taxesEl.innerHTML = inv.taxes.map((t, i) => `
       <li class="tax-row" data-id="${esc(t.id)}">
         <input class="input" data-tax-field="label" value="${esc(t.label)}" placeholder="Tax name" aria-label="Tax ${i + 1} name">
-        <div class="suffix"><input class="input num" type="number" min="0" step="any" inputmode="decimal" data-tax-field="rate" value="${esc(t.rate)}" placeholder="0" aria-label="Tax ${i + 1} rate in percent"><span>%</span></div>
+        <div class="suffix"><input class="input num" inputmode="decimal" autocomplete="off" data-tax-field="rate" value="${esc(t.rate)}" placeholder="0" aria-label="Tax ${i + 1} rate in percent"><span>%</span></div>
         <output class="tax-amt" data-tax-amount></output>
         <button type="button" class="icon-btn danger" data-action="tax-remove" aria-label="Remove tax ${i + 1}">${ICON.x}</button>
       </li>`).join('');
@@ -781,11 +859,11 @@
     $('#sum-due').textContent = m(T.due);
     $('#paid').placeholder = T.settled ? T.total.toFixed(digits(inv.currency)) : '0';
     $('#gst-split').hidden = !gstRow();
-    updateWarnings();
+    refreshErrors(T);
   }
 
   /* Indian sales within one state show GST as two equal halves. */
-  const gstRow = () => (inv.currency === 'INR' ? inv.taxes.find((t) => /^gst$/i.test(t.label.trim()) && num(t.rate) > 0) : null);
+  const gstRow = () => (inv.currency === 'INR' ? inv.taxes.find((t) => /^gst$/i.test(t.label.trim()) && isNumber(t.rate) && num(t.rate) > 0) : null);
   function splitGst() {
     const t = gstRow();
     if (!t) return;
@@ -800,6 +878,10 @@
   function onEditorInput(e) {
     const t = e.target;
     if (t.matches('textarea.autogrow')) autogrow(t);
+
+    const key = keyOf(t);
+    if (key && !shown.has(key)) visited.delete(key); // being edited: wait until it's left again
+    if (key && t.matches('.num') && /[^\d.,\s+-]/.test(t.value)) { visited.add(key); instant = key; }
 
     if (t.dataset.bind) {
       if (t.type === 'radio' && !t.checked) return;
@@ -862,7 +944,9 @@
     if (t.dataset.file && t.files && t.files[0]) {
       setImage(t.dataset.file, t.files[0]);
       t.value = '';
+      return;
     }
+    leftField(e);
   }
 
   /* ---------- Tabs and views ---------- */
@@ -893,11 +977,11 @@
     else if (key === 'items') el = $('textarea', itemsEl);
     else if (key === 'totals') el = $('#discount-value');
     else if (key.startsWith('item:')) el = $(`#desc-${CSS.escape(key.slice(5))}`);
-    else el = $(`[data-bind="${CSS.escape(key)}"]`, $('#panel-details'));
+    else el = fieldEl(key);
     if (!el) return;
     if (isNarrow()) setView('edit');
     if (activeTab !== 'details') setTab('details');
-    const target = el.closest('.field, .drop, .item, .sum-row') || el;
+    const target = el.closest('.field, .drop, .item, .sum-row, .tax-row') || el;
     target.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     el.focus({ preventScroll: true });
     target.classList.remove('flash');
@@ -1318,6 +1402,8 @@
   function bind() {
     editorEl.addEventListener('input', onEditorInput);
     editorEl.addEventListener('change', onEditorChange);
+    editorEl.addEventListener('focusout', leftField);
+    trackPointer();
 
     // Drag and drop images onto the logo and signature zones.
     $$('[data-drop]').forEach((zone) => {
@@ -1334,11 +1420,6 @@
     const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
     window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
     window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
-
-    // Scrolling over a focused number box would otherwise change the amount.
-    editorEl.addEventListener('wheel', (e) => {
-      if (e.target.type === 'number' && e.target === document.activeElement) e.target.blur();
-    }, { passive: true });
 
     document.addEventListener('click', (e) => {
       const el = e.target.closest('[data-action]');
@@ -1371,8 +1452,8 @@
           touch(); renderTaxesEditor(); queueRender();
           break;
         }
-        case 'remove-logo': inv.business.logo = null; touch(); updateImageFields(); queueRender(); break;
-        case 'remove-signature': inv.signature = null; touch(); updateImageFields(); queueRender(); break;
+        case 'remove-logo': imageError('logo', ''); inv.business.logo = null; touch(); updateImageFields(); queueRender(); break;
+        case 'remove-signature': imageError('signature', ''); inv.signature = null; touch(); updateImageFields(); queueRender(); break;
         case 'template':
           inv.design.template = el.dataset.template;
           $$('.thumb', thumbsEl).forEach((b) => b.setAttribute('aria-pressed', String(b === el)));

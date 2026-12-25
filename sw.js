@@ -4,7 +4,7 @@
 const CACHE = 'billsheet-1';
 const APP = [
   './', 'css/app.css', 'css/invoice.css',
-  'js/core.js', 'js/pdf.js', 'js/templates.js', 'js/app.js',
+  'js/core.js', 'js/rules.js', 'js/pdf.js', 'js/templates.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png',
 ];
 const LIBRARIES = [

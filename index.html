@@ -86,6 +86,7 @@
               </label>
               <button type="button" class="btn btn-small" data-action="remove-logo" id="remove-logo" hidden>Remove</button>
             </div>
+            <p class="field-error" id="logo-error" role="status" hidden></p>
             <label class="field"><span>Business name</span><input class="input" data-bind="business.name" autocomplete="organization" placeholder="Your name or company"></label>
             <div class="row">
               <label class="field"><span>Email</span><input class="input" type="email" data-bind="business.email" autocomplete="email"></label>
@@ -111,7 +112,8 @@
             </div>
             <label class="field"><span>Address</span><textarea class="input autogrow" rows="2" data-bind="client.address" autocomplete="off"></textarea></label>
             <label class="field"><span><span id="client-tax-label">Client tax ID</span> <span class="opt">(optional)</span></span><input class="input" data-bind="client.taxId" autocomplete="off"></label>
-            <label class="field" id="supply-field" hidden><span>Place of supply <span class="opt">(optional)</span></span><input class="input" data-bind="client.placeOfSupply" autocomplete="off" placeholder="State"></label>
+            <label class="field" id="supply-field" hidden><span>Place of supply <span class="opt">(optional)</span></span><input class="input" data-bind="client.placeOfSupply" autocomplete="off" list="states" placeholder="State"></label>
+            <datalist id="states"></datalist>
           </div>
         </section>
 
@@ -129,11 +131,10 @@
                   <option value="receipt">Receipt</option>
                 </select>
               </label>
-              <label class="field"><span id="number-label">Invoice no.</span><input class="input" data-bind="number" autocomplete="off" aria-describedby="number-warn"></label>
+              <label class="field"><span id="number-label">Invoice no.</span><input class="input" data-bind="number" autocomplete="off"></label>
             </div>
-            <p class="warn" id="number-warn" role="status" hidden></p>
             <div class="row">
-              <label class="field"><span>Issue date</span><input class="input" type="date" data-bind="issueDate"></label>
+              <label class="field"><span>Issue date</span><input class="input" type="date" max="2100-12-31" data-bind="issueDate"></label>
               <label class="field" id="terms-field"><span id="terms-label">Payment terms</span>
                 <select class="input" id="terms" data-bind="terms">
                   <option value="0">Due on receipt</option>
@@ -148,10 +149,9 @@
               </label>
             </div>
             <div class="row">
-              <label class="field"><span id="due-label">Due date</span><input class="input" type="date" data-bind="dueDate" aria-describedby="date-warn"></label>
+              <label class="field"><span id="due-label">Due date</span><input class="input" type="date" max="2100-12-31" data-bind="dueDate"></label>
               <label class="field"><span>Reference <span class="opt">(optional)</span></span><input class="input" data-bind="reference" placeholder="PO or project"></label>
             </div>
-            <p class="warn" id="date-warn" role="status" hidden></p>
             <label class="field"><span>Currency</span><select class="input" id="currency" data-bind="currency"></select></label>
           </div>
         </section>
@@ -177,7 +177,7 @@
             <div class="sum-row">
               <label class="sum-label" for="discount-value">Discount</label>
               <div class="combo">
-                <input class="input num" id="discount-value" type="number" min="0" step="any" inputmode="decimal" data-bind="discount.value" placeholder="0">
+                <input class="input num" id="discount-value" inputmode="decimal" autocomplete="off" data-bind="discount.value" placeholder="0">
                 <select class="input" id="discount-type" data-bind="discount.type" aria-label="Discount type">
                   <option value="percent">%</option>
                   <option value="fixed">USD</option>
@@ -197,11 +197,11 @@
             </div>
             <div class="sum-row">
               <label class="sum-label" for="shipping">Shipping <span class="opt">(optional)</span></label>
-              <input class="input num" id="shipping" type="number" min="0" step="any" inputmode="decimal" data-bind="shipping" placeholder="0">
+              <input class="input num" id="shipping" inputmode="decimal" autocomplete="off" data-bind="shipping" placeholder="0">
             </div>
             <div class="sum-row">
               <label class="sum-label" for="paid">Amount paid <span class="opt">(optional)</span></label>
-              <input class="input num" id="paid" type="number" min="0" step="any" inputmode="decimal" data-bind="paid" placeholder="0">
+              <input class="input num" id="paid" inputmode="decimal" autocomplete="off" data-bind="paid" placeholder="0">
             </div>
             <div class="sum-row sum-row-total" id="sum-total-row" hidden>
               <span class="sum-label">Total</span>
@@ -237,6 +237,7 @@
               </label>
               <button type="button" class="btn btn-small" data-action="remove-signature" id="remove-signature" hidden>Remove</button>
             </div>
+            <p class="field-error" id="sign-error" role="status" hidden></p>
             <label class="field"><span>Signed by</span><input class="input" data-bind="signName" placeholder="Your name"></label>
           </div>
         </section>
@@ -341,12 +342,14 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="error-live" role="status" aria-live="polite"></div>
   <div id="print-root"></div>
   <style id="page-style"></style>
 
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha256-6H5VB5QyLldKH9oMFUmjxw2uWpPZETQXpCkBaDjquMs=" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=" crossorigin="anonymous" defer></script>
   <script src="js/core.js" defer></script>
+  <script src="js/rules.js" defer></script>
   <script src="js/pdf.js" defer></script>
   <script src="js/templates.js" defer></script>
   <script src="js/app.js" defer></script>

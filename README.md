@@ -15,6 +15,12 @@ nothing is uploaded, and invoices are saved in the browser's local storage.
 - For India: HSN/SAC codes, a one-click split of GST into CGST and SGST, place of supply, and the total in words
 - Currency, paper size and tax labels default to the visitor's region (for example INR, A4 and GSTIN in India)
 
+**Catch mistakes**
+
+- Each field says what's wrong with it as you leave it: emails, phone numbers, web addresses, GSTINs (including the
+  check digit), HSN/SAC codes, states, dates, quantities, rates, discounts and taxes
+- A PDF, print or share waits until values it can't use, such as letters in a price, are fixed
+
 **Send them**
 
 - Download a PDF (A4 or US Letter) with selectable text and working links, or print it
@@ -64,6 +70,7 @@ Cloudflare Pages, or regular shared hosting.
 | `css/app.css` | Look of the website itself |
 | `css/invoice.css` | The 5 invoice templates |
 | `js/core.js` | Totals, rounding, numbering and amounts in words |
+| `js/rules.js` | What each field accepts, and the message shown when it's wrong |
 | `js/templates.js` | Builds the invoice HTML for each template |
 | `js/pdf.js` | Turns that HTML into a PDF: page breaks, text layer, links |
 | `js/app.js` | Editor, saving, invoice list, backup, sharing and print |
