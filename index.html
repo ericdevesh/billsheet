@@ -8,9 +8,12 @@
   <meta name="theme-color" content="#34309A">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='4' width='18' height='24' rx='2' fill='%23FFE27A' transform='rotate(8 18 16)'/%3E%3Crect x='5' y='4' width='18' height='24' rx='2' fill='%23fff' stroke='%2334309A' stroke-width='2'/%3E%3Cpath d='M9 11h10M9 16h10M9 21h6' stroke='%2334309A' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Courier+Prime:wght@400;700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Courier+Prime:wght@400;700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap">
 
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/invoice.css">
@@ -42,6 +45,10 @@
     <button class="btn" type="button" data-action="print" title="Print">
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6H7z"/></svg>
       <span class="lbl">Print</span>
+    </button>
+    <button class="btn" type="button" data-action="share" id="share-btn" title="Share PDF" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12H5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1"/></svg>
+      <span class="lbl">Share</span>
     </button>
     <button class="btn btn-primary" type="button" data-action="download" id="download-btn" aria-label="Download PDF">
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
@@ -96,13 +103,15 @@
         <section class="group" aria-labelledby="h-client">
           <h2 id="h-client">Bill to</h2>
           <div class="fields">
-            <label class="field"><span>Client name</span><input class="input" data-bind="client.name" autocomplete="off" placeholder="Person or company"></label>
+            <label class="field"><span>Client name</span><input class="input" data-bind="client.name" autocomplete="off" list="client-names" placeholder="Person or company"></label>
+            <datalist id="client-names"></datalist>
             <div class="row">
               <label class="field"><span>Email</span><input class="input" type="email" data-bind="client.email" autocomplete="off"></label>
               <label class="field"><span>Phone</span><input class="input" type="tel" data-bind="client.phone" autocomplete="off"></label>
             </div>
             <label class="field"><span>Address</span><textarea class="input autogrow" rows="2" data-bind="client.address" autocomplete="off"></textarea></label>
             <label class="field"><span><span id="client-tax-label">Client tax ID</span> <span class="opt">(optional)</span></span><input class="input" data-bind="client.taxId" autocomplete="off"></label>
+            <label class="field" id="supply-field" hidden><span>Place of supply <span class="opt">(optional)</span></span><input class="input" data-bind="client.placeOfSupply" autocomplete="off" placeholder="State"></label>
           </div>
         </section>
 
@@ -120,8 +129,9 @@
                   <option value="receipt">Receipt</option>
                 </select>
               </label>
-              <label class="field"><span id="number-label">Invoice no.</span><input class="input" data-bind="number" autocomplete="off"></label>
+              <label class="field"><span id="number-label">Invoice no.</span><input class="input" data-bind="number" autocomplete="off" aria-describedby="number-warn"></label>
             </div>
+            <p class="warn" id="number-warn" role="status" hidden></p>
             <div class="row">
               <label class="field"><span>Issue date</span><input class="input" type="date" data-bind="issueDate"></label>
               <label class="field" id="terms-field"><span id="terms-label">Payment terms</span>
@@ -138,9 +148,10 @@
               </label>
             </div>
             <div class="row">
-              <label class="field"><span id="due-label">Due date</span><input class="input" type="date" data-bind="dueDate"></label>
+              <label class="field"><span id="due-label">Due date</span><input class="input" type="date" data-bind="dueDate" aria-describedby="date-warn"></label>
               <label class="field"><span>Reference <span class="opt">(optional)</span></span><input class="input" data-bind="reference" placeholder="PO or project"></label>
             </div>
+            <p class="warn" id="date-warn" role="status" hidden></p>
             <label class="field"><span>Currency</span><select class="input" id="currency" data-bind="currency"></select></label>
           </div>
         </section>
@@ -148,6 +159,7 @@
         <section class="group" id="group-items" aria-labelledby="h-items">
           <h2 id="h-items">Items</h2>
           <p class="hint">The first line is the item name. Press Enter to add details under it.</p>
+          <label class="check items-options"><input type="checkbox" data-bind="showCodes"><span id="codes-label">Show item codes</span></label>
           <ol class="items-list" id="items-list"></ol>
           <button type="button" class="btn btn-add" data-action="add-item">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -181,6 +193,7 @@
                 </button>
               </div>
               <ul class="tax-list" id="tax-list"></ul>
+              <div class="sum-split" id="gst-split" hidden><span>Client in the same state?</span><button type="button" class="link-btn" data-action="split-gst">Split into CGST and SGST</button></div>
             </div>
             <div class="sum-row">
               <label class="sum-label" for="shipping">Shipping <span class="opt">(optional)</span></label>
@@ -198,6 +211,7 @@
               <span id="sum-due-label">Balance due</span>
               <strong id="sum-due"></strong>
             </div>
+            <label class="check"><input type="checkbox" data-bind="showWords"><span>Write the total in words</span></label>
           </div>
         </section>
 
@@ -227,7 +241,7 @@
           </div>
         </section>
 
-        <p class="editor-foot">Free to use, no account needed. Invoices are stored only in this browser, so clearing your browser data deletes them. Download a PDF of anything you need to keep.</p>
+        <p class="editor-foot">Free to use, no account needed. Invoices are stored only in this browser, so clearing your browser data deletes them. Open My invoices and choose Back up to keep a copy.</p>
       </div>
 
       <!-- Design -->
@@ -268,7 +282,7 @@
 
         <section class="group" aria-labelledby="h-stamp">
           <h2 id="h-stamp">Status stamp</h2>
-          <p class="hint">Adds a rubber stamp to the invoice, for example once it's paid.</p>
+          <p class="hint">Adds a rubber stamp to the invoice. Paid also brings the balance to zero.</p>
           <div class="seg seg-wrap" role="radiogroup" aria-labelledby="h-stamp">
             <label><input type="radio" name="status" value="none" data-bind="status"><span>None</span></label>
             <label><input type="radio" name="status" value="paid" data-bind="status"><span>Paid</span></label>
@@ -303,17 +317,37 @@
     </div>
     <div class="drawer-tools">
       <input class="input" type="search" id="list-search" placeholder="Search by client or number" aria-label="Search invoices" autocomplete="off">
+      <div class="list-filters" id="list-filters" role="group" aria-label="Filter invoices"></div>
     </div>
+    <p class="list-owed" id="list-owed" hidden></p>
     <ul class="inv-list" id="inv-list"></ul>
-    <p class="drawer-note">Saved in this browser only.</p>
+    <div class="drawer-foot">
+      <div class="drawer-actions">
+        <button type="button" class="btn btn-small" data-action="backup">Back up</button>
+        <label class="btn btn-small"><input class="sr-only" type="file" id="restore-input" accept=".json,application/json">Restore</label>
+        <button type="button" class="btn btn-small" data-action="export-csv">Export to spreadsheet</button>
+      </div>
+      <p class="drawer-note" id="backup-note"></p>
+    </div>
+  </dialog>
+
+  <dialog class="check-dialog" id="check-dialog" aria-labelledby="check-title">
+    <h2 id="check-title">Check before you send</h2>
+    <ul id="check-list"></ul>
+    <div class="check-actions">
+      <button type="button" class="btn" data-action="check-close">Go back</button>
+      <button type="button" class="btn btn-primary" data-action="check-continue">Continue anyway</button>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="print-root"></div>
   <style id="page-style"></style>
 
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha256-6H5VB5QyLldKH9oMFUmjxw2uWpPZETQXpCkBaDjquMs=" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=" crossorigin="anonymous" defer></script>
+  <script src="js/core.js" defer></script>
+  <script src="js/pdf.js" defer></script>
   <script src="js/templates.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>

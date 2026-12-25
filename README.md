@@ -5,15 +5,38 @@ nothing is uploaded, and invoices are saved in the browser's local storage.
 
 ## What it does
 
+**Make invoices**
+
+- Create invoices, tax invoices, proforma invoices, quotes, estimates and receipts
 - Fill in your business, client, items, taxes, discount, shipping and payment details
 - Add your logo (PNG, JPG, SVG, WebP) and an optional signature image
 - Choose from 5 templates (Classic, Modern, Minimal, Bold, Carbon copy), an accent color and a font
-- Create invoices, tax invoices, proforma invoices, quotes, estimates and receipts
-- Stamp an invoice as Paid, Unpaid, Overdue or Draft
-- Download a PDF (A4 or US Letter) or print it
-- Keep a list of saved invoices: open, duplicate or delete them. New invoices reuse your business details and
-  continue your numbering (INV-0001, INV-0002, ...)
+- Pick a client you've billed before and their details fill in
+- For India: HSN/SAC codes, a one-click split of GST into CGST and SGST, place of supply, and the total in words
 - Currency, paper size and tax labels default to the visitor's region (for example INR, A4 and GSTIN in India)
+
+**Send them**
+
+- Download a PDF (A4 or US Letter) with selectable text and working links, or print it
+- Share the PDF straight to WhatsApp, email and other apps, on devices with a share menu
+- Before sending, Billsheet points out missing details, a repeated invoice number or dates that don't add up
+
+**Keep track**
+
+- See what you're owed and what's overdue, and filter by unpaid, overdue, paid, drafts or quotes
+- Mark an invoice paid, turn a quote into an invoice, duplicate, or delete (with undo)
+- Invoices, quotes and receipts each continue their own numbering (INV-0002, QUO-0002, ...)
+- Back up everything to a file, restore it on another device, or export a spreadsheet (CSV)
+- Install it as an app on a phone or computer; it opens without a connection after the first visit
+
+## Good to know
+
+- Invoices live only in the browser they were made in. They don't sync between devices, and clearing browser
+  data deletes them. Use **My invoices → Back up** regularly.
+- Copied text shows the rupee sign as "Rs.", and text in scripts such as Hindi appears correctly in the PDF but
+  can't be selected, because the PDF's built-in font has no letters for it.
+- Billsheet helps you lay out a GST invoice, but it doesn't check that an invoice meets tax rules. Ask your
+  accountant if you're unsure.
 
 ## Run it
 
@@ -25,9 +48,8 @@ python -m http.server 8080
 
 then visit http://localhost:8080.
 
-An internet connection is needed for the Google Fonts and for the two PDF libraries
-(html2canvas and jsPDF, loaded from the jsDelivr CDN). Without them, Print still works:
-choose "Save as PDF" in the print dialog.
+The first visit needs an internet connection for the Google Fonts and the two PDF libraries (html2canvas and
+jsPDF, loaded from the jsDelivr CDN). On an `https://` site they're then kept for offline use.
 
 ## Publish it
 
@@ -41,13 +63,20 @@ Cloudflare Pages, or regular shared hosting.
 | `index.html` | Page structure: top bar, editor, preview, saved-invoices drawer |
 | `css/app.css` | Look of the website itself |
 | `css/invoice.css` | The 5 invoice templates |
+| `js/core.js` | Totals, rounding, numbering and amounts in words |
 | `js/templates.js` | Builds the invoice HTML for each template |
-| `js/app.js` | Editor, totals, saving, logo upload, PDF download and print |
+| `js/pdf.js` | Turns that HTML into a PDF: page breaks, text layer, links |
+| `js/app.js` | Editor, saving, invoice list, backup, sharing and print |
+| `sw.js` | Keeps a copy of the app for offline use |
+| `manifest.webmanifest`, `icons/` | Name and icons for the installed app |
 
 ## Customize
 
-- **Site name:** replace "Billsheet" in `index.html` (title and top bar) and `APP_NAME` in `js/app.js`.
+- **Site name:** replace "Billsheet" in `index.html` (title and top bar), `manifest.webmanifest`, and `APP_NAME`
+  in `js/app.js`.
 - **Brand colors:** edit the variables at the top of `css/app.css`.
 - **Accent swatches:** edit `SWATCHES` in `js/app.js`.
 - **Add a template:** add a function to `js/templates.js`, register it in `TEMPLATES` and `LIST`,
   and add its styles under a `.t-yourname` block in `css/invoice.css`.
+- **Update a PDF library:** change its address and `integrity` value in `index.html`, change the same address in
+  `sw.js`, and raise the number in `CACHE` there.
