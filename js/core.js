@@ -5,6 +5,10 @@ window.BillsheetCore = (function () {
   const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
   const has = (v) => v != null && String(v).trim() !== '';
 
+  /* 1500, 99.50, 1,500 and 1,12,000 are numbers. "12abc" and "12,50" are not. */
+  const isNumber = (v) => /^[+-]?(?=\.?\d)(?:\d+|\d{1,3}(?:,\d{2,3})*,\d{3})?(?:\.\d*)?$/.test(String(v == null ? '' : v).trim());
+  const amountOf = (v) => (isNumber(v) ? num(v) : 0);
+
   /* Decimal places a currency uses: 2 for INR and USD, 0 for JPY, 3 for KWD. */
   const digitCache = {};
   function digits(cur) {
@@ -31,21 +35,21 @@ window.BillsheetCore = (function () {
   function compute(i) {
     const r = (n) => round(n, digits(i.currency));
     const items = i.items.map((it) => {
-      const qty = num(it.qty), rate = num(it.rate);
+      const qty = amountOf(it.qty), rate = amountOf(it.rate);
       return { id: it.id, description: it.description || '', code: it.code || '', qty, rate, amount: r(qty * rate) };
     });
     const subtotal = r(items.reduce((s, it) => s + it.amount, 0));
     const base = Math.max(subtotal, 0);
-    const value = Math.max(0, num(i.discount.value));
+    const value = Math.max(0, amountOf(i.discount.value));
     const discountPct = Math.min(value, 100);
     const discount = r(i.discount.type === 'percent' ? (base * discountPct) / 100 : Math.min(value, base));
     const taxable = r(subtotal - discount);
-    const taxes = i.taxes.map((t) => ({ label: t.label, rate: num(t.rate), blank: !has(t.rate), amount: r((taxable * num(t.rate)) / 100) }));
+    const taxes = i.taxes.map((t) => ({ label: t.label, rate: amountOf(t.rate), blank: !has(t.rate), amount: r((taxable * amountOf(t.rate)) / 100) }));
     const taxTotal = r(taxes.reduce((s, t) => s + t.amount, 0));
-    const shipping = r(Math.max(0, num(i.shipping)));
+    const shipping = r(Math.max(0, amountOf(i.shipping)));
     const total = r(taxable + taxTotal + shipping);
     const settled = isSettled(i);
-    let paid = r(Math.max(0, num(i.paid)));
+    let paid = r(Math.max(0, amountOf(i.paid)));
     if (settled && paid < total) paid = total;
     return { items, subtotal, discount, discountPct, taxable, taxes, taxTotal, shipping, total, paid, settled, due: r(total - paid) };
   }
@@ -115,5 +119,5 @@ window.BillsheetCore = (function () {
     return `${sign}${cur} ${words}${Number(minor) ? ` and ${minor}/${10 ** d}` : ''} Only`;
   }
 
-  return { num, has, digits, round, compute, isSettled, seriesOf, normNumber, nextNumber, amountInWords };
+  return { num, has, isNumber, digits, round, compute, isSettled, seriesOf, normNumber, nextNumber, amountInWords };
 })();
