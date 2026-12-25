@@ -13,6 +13,7 @@ nothing is uploaded, and invoices are saved in the browser's local storage.
 - Choose from 5 templates (Classic, Modern, Minimal, Bold, Carbon copy), an accent color and a font
 - Pick a client you've billed before and their details fill in
 - For India: HSN/SAC codes, a one-click split of GST into CGST and SGST, place of supply, and the total in words
+- Try it with sample details, or read how it works on the intro page (`intro.html`)
 - Currency, paper size and tax labels default to the visitor's region (for example INR, A4 and GSTIN in India)
 
 **Catch mistakes**
@@ -52,10 +53,14 @@ It's a static site with no build step. Either open `index.html` directly in a br
 python -m http.server 8080
 ```
 
-then visit http://localhost:8080.
+then visit http://localhost:8080. The invoice maker is the home page; the intro page is at
+http://localhost:8080/intro.html.
 
 The first visit needs an internet connection for the Google Fonts and the two PDF libraries (html2canvas and
 jsPDF, loaded from the jsDelivr CDN). On an `https://` site they're then kept for offline use.
+
+The intro page also loads GSAP from jsDelivr, for the sheet that fills in as you scroll. If GSAP can't load, or the
+visitor has asked for reduced motion, the page shows the finished sheet instead.
 
 ## Publish it
 
@@ -67,13 +72,16 @@ Cloudflare Pages, or regular shared hosting.
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page structure: top bar, editor, preview, saved-invoices drawer |
+| `intro.html` | Intro page: how it works, the five designs, common questions |
 | `css/app.css` | Look of the website itself |
+| `css/intro.css`, `js/intro.js` | Layout and scroll motion of the intro page |
 | `css/invoice.css` | The 5 invoice templates |
 | `js/core.js` | Totals, rounding, numbering and amounts in words |
 | `js/rules.js` | What each field accepts, and the message shown when it's wrong |
 | `js/templates.js` | Builds the invoice HTML for each template |
 | `js/pdf.js` | Turns that HTML into a PDF: page breaks, text layer, links |
 | `js/app.js` | Editor, saving, invoice list, backup, sharing and print |
+| `img/` | Pictures of the five templates, taken from the app's own print output |
 | `sw.js` | Keeps a copy of the app for offline use |
 | `manifest.webmanifest`, `icons/` | Name and icons for the installed app |
 
@@ -81,7 +89,9 @@ Cloudflare Pages, or regular shared hosting.
 
 - **Site name:** replace "Billsheet" in `index.html` (title and top bar), `manifest.webmanifest`, and `APP_NAME`
   in `js/app.js`.
-- **Brand colors:** edit the variables at the top of `css/app.css`.
+- **Brand colors:** edit the variables at the top of `css/app.css`. The intro page uses the same ones.
+- **Real customers:** `intro.html` has comments marked `Gap:` where a customer count, a quote, a contact email and
+  a privacy page can go once you have them.
 - **Accent swatches:** edit `SWATCHES` in `js/app.js`.
 - **Add a template:** add a function to `js/templates.js`, register it in `TEMPLATES` and `LIST`,
   and add its styles under a `.t-yourname` block in `css/invoice.css`.

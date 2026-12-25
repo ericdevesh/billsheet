@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Billsheet: an invoice book that does the adding up</title>
+  <meta name="description" content="Billsheet is a free invoice maker for freelancers and small businesses. Fill in the sheet, download the PDF and send it. No account, and your invoices stay in your browser.">
+  <meta name="theme-color" content="#34309A">
+  <meta property="og:title" content="Billsheet: an invoice book that does the adding up">
+  <meta property="og:description" content="A free invoice maker for freelancers and small businesses. No account, and your invoices stay in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='4' width='18' height='24' rx='2' fill='%23FFE27A' transform='rotate(8 18 16)'/%3E%3Crect x='5' y='4' width='18' height='24' rx='2' fill='%23fff' stroke='%2334309A' stroke-width='2'/%3E%3Cpath d='M9 11h10M9 16h10M9 21h6' stroke='%2334309A' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+
+  <script>
+    // Start with a blank sheet only when it can be filled in as the page scrolls.
+    // If the animation library never arrives, the finished sheet shows instead.
+    if (matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 600px)').matches) {
+      document.documentElement.classList.add('motion');
+      setTimeout(function () { if (!window.introReady) document.documentElement.classList.remove('motion'); }, 4000);
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/intro.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" integrity="sha256-PRvqN0qxtwPMXEEFNY7sY8RGXv3Fc5MdwRbjSgoZDBs=" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha256-tbs2BmH0ePD/b/oRUA2M5eK2qvb3KII3zco6rJVIA1o=" crossorigin="anonymous" defer></script>
+  <script src="js/intro.js" defer></script>
+</head>
+<body class="intro">
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <svg class="brand-mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="9" y="4" width="18" height="24" rx="2" fill="#FFE27A" transform="rotate(8 18 16)"/>
+        <rect x="5" y="4" width="18" height="24" rx="2" fill="#fff" stroke="#34309A" stroke-width="2"/>
+        <path d="M9 11h10M9 16h10M9 21h6" stroke="#34309A" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">Billsheet</span>
+    </a>
+    <nav class="in-nav" aria-label="On this page">
+      <a href="#designs">Designs</a>
+      <a href="#questions">Good to know</a>
+    </nav>
+    <a class="btn btn-primary" href="./">Make an invoice</a>
+  </header>
+
+  <main id="main">
+    <!-- ============ The sheet fills in as you read ============ -->
+    <section class="story in-wrap" aria-label="How Billsheet works">
+      <div class="hero">
+        <h1>An invoice book that does the adding up</h1>
+        <p class="lead">Billsheet is a free invoice maker for freelancers and small businesses. Fill in the sheet, download the PDF and send it. There is no account to create.</p>
+        <p class="actions">
+          <a class="btn btn-primary btn-large" href="./">Make an invoice</a>
+          <a class="link-btn" href="#designs">See the five designs</a>
+        </p>
+        <!-- Gap: [customer count] could sit here once there is a real one -->
+      </div>
+
+      <div class="stage">
+        <div class="pad" role="img" aria-label="Sample invoice INV-0001 from Fernleaf Studio to Brightside Bakery. Three lines of work come to ₹2,28,000, CGST and SGST add ₹41,040, and the total is ₹2,69,040. It is stamped paid.">
+          <span class="copy copy-pink"></span>
+          <span class="copy copy-canary"></span>
+          <div class="paper" aria-hidden="true">
+            <div class="form">
+              <div class="f-head">
+                <div class="f-cell">
+                  <span class="f-label">From</span>
+                  <span class="f-name" data-fill="1">Fernleaf Studio</span>
+                  <span data-fill="1">14 Lake View Road, Udaipur</span>
+                  <span data-fill="1">hello@example.com</span>
+                </div>
+                <div class="f-doc">
+                  <span class="f-title">Invoice</span>
+                  <span class="f-no">No. <b>INV-0001</b></span>
+                </div>
+              </div>
+
+              <div class="f-meta">
+                <div class="f-cell">
+                  <span class="f-label">Bill to</span>
+                  <span class="f-name" data-fill="2">Brightside Bakery</span>
+                  <span data-fill="2">7 Mill Lane, Jaipur</span>
+                </div>
+                <div class="f-cell">
+                  <span class="f-label">Issue date</span>
+                  <span class="f-mono" data-fill="2">4 May 2026</span>
+                </div>
+                <div class="f-cell">
+                  <span class="f-label">Due date</span>
+                  <span class="f-mono" data-fill="2">18 May 2026</span>
+                </div>
+              </div>
+
+              <div class="f-row f-th"><span>#</span><span>Description</span><span>Qty</span><span>Rate</span><span>Amount</span></div>
+              <div class="f-row"><span><i data-fill="3">1</i></span><span><i data-fill="3">Brand identity design</i></span><span><i data-fill="3">1</i></span><span><i data-fill="3">₹96,000</i></span><span><i data-fill="3">₹96,000</i></span></div>
+              <div class="f-row"><span><i data-fill="3">2</i></span><span><i data-fill="3">Website design</i></span><span><i data-fill="3">4</i></span><span><i data-fill="3">₹28,000</i></span><span><i data-fill="3">₹1,12,000</i></span></div>
+              <div class="f-row"><span><i data-fill="3">3</i></span><span><i data-fill="3">Social media templates</i></span><span><i data-fill="3">10</i></span><span><i data-fill="3">₹2,000</i></span><span><i data-fill="3">₹20,000</i></span></div>
+              <div class="f-row f-blank"><span></span><span></span><span></span><span></span><span></span></div>
+
+              <div class="f-foot">
+                <div class="f-cell">
+                  <span class="f-label">In words</span>
+                  <span data-fill="4">Rupees Two Lakh Sixty-Nine Thousand Forty Only</span>
+                </div>
+                <div class="f-sums">
+                  <div><span>Subtotal</span><span class="f-mono" data-fill="4">₹2,28,000</span></div>
+                  <div><span>CGST 9%</span><span class="f-mono" data-fill="4">₹20,520</span></div>
+                  <div><span>SGST 9%</span><span class="f-mono" data-fill="4">₹20,520</span></div>
+                  <div class="f-total"><span>Total</span><span class="f-mono" data-fill="4">₹2,69,040</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="f-stamp" data-fill="5"><span>Paid</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step" data-step="1">
+          <h2>Write your details once</h2>
+          <p>Add your name, address, tax number and logo. The next invoice starts with them already filled in.</p>
+        </div>
+        <div class="step" data-step="2">
+          <h2>Regular clients fill themselves in</h2>
+          <p>Type the name of someone you have billed before and the rest of their details appear. The invoice number and due date are set for you.</p>
+        </div>
+        <div class="step" data-step="3">
+          <h2>List the work</h2>
+          <p>Give each line a description, a quantity and a rate. The amounts are worked out as you type.</p>
+        </div>
+        <div class="step" data-step="4">
+          <h2>Tax and totals add themselves up</h2>
+          <p>Include a discount, shipping and any tax by name. For a client in your own state, one click splits GST into CGST and SGST.</p>
+        </div>
+        <div class="step" data-step="5">
+          <h2>Stamp it when the money arrives</h2>
+          <p>Mark the invoice paid and the stamp goes on. My invoices shows the total you are still owed.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Designs ============ -->
+    <section class="designs" id="designs" aria-labelledby="h-designs">
+      <div class="in-wrap designs-grid">
+        <div class="designs-pick">
+          <h2 id="h-designs">Five designs, <span class="keep">one set of details</span></h2>
+          <p>Change the design at any point and everything you typed stays put. You can also set the paper size, font and color.</p>
+          <fieldset class="picks">
+            <legend class="sr-only">Choose a design to look at</legend>
+            <label class="pick"><input type="radio" name="design" value="classic" checked><span class="pick-name">Classic</span><span class="pick-note">Serif title, ruled lines</span></label>
+            <label class="pick"><input type="radio" name="design" value="modern"><span class="pick-name">Modern</span><span class="pick-note">Color band across the top</span></label>
+            <label class="pick"><input type="radio" name="design" value="minimal"><span class="pick-name">Minimal</span><span class="pick-note">Quiet and spacious</span></label>
+            <label class="pick"><input type="radio" name="design" value="bold"><span class="pick-name">Bold</span><span class="pick-note">Big title, amount up front</span></label>
+            <label class="pick"><input type="radio" name="design" value="carbon"><span class="pick-name">Carbon copy</span><span class="pick-note">Boxed bill-book form</span></label>
+          </fieldset>
+          <p class="fine">Shown with sample details and made-up names</p>
+        </div>
+        <div class="shots">
+          <img class="shot shot-classic" src="img/design-classic.webp" width="794" height="1123" loading="lazy" alt="An invoice in the Classic design: violet serif title, thin ruled lines and a solid bar for the balance due">
+          <img class="shot shot-modern" src="img/design-modern.webp" width="794" height="1123" loading="lazy" alt="The same invoice in the Modern design: a violet band across the top holds the business name and invoice number">
+          <img class="shot shot-minimal" src="img/design-minimal.webp" width="794" height="1123" loading="lazy" alt="The same invoice in the Minimal design: small type, wide margins and very few lines">
+          <img class="shot shot-bold" src="img/design-bold.webp" width="794" height="1123" loading="lazy" alt="The same invoice in the Bold design: a large title with the balance due printed near the top">
+          <img class="shot shot-carbon" src="img/design-carbon.webp" width="794" height="1123" loading="lazy" alt="The same invoice in the Carbon copy design: a boxed form in violet ink with a red serial number">
+        </div>
+      </div>
+    </section>
+
+    <!-- Gap: [customer quote] could go here once a real customer has given one -->
+
+    <!-- ============ Good to know ============ -->
+    <section class="questions" id="questions" aria-labelledby="h-questions">
+      <div class="in-wrap questions-grid">
+        <h2 id="h-questions">Good to know</h2>
+        <dl class="qa">
+          <div>
+            <dt>What does it cost?</dt>
+            <dd>Nothing. There is no account and no watermark on the PDF.</dd>
+          </div>
+          <div>
+            <dt>Where are my invoices kept?</dt>
+            <dd>In your own browser, on your own device. Nothing is uploaded. Clearing the browser’s data deletes them, so use Back up in My invoices to keep a copy.</dd>
+          </div>
+          <div>
+            <dt>Does it work offline?</dt>
+            <dd>Yes, once you have opened it with a connection. That includes making the PDF.</dd>
+          </div>
+          <div>
+            <dt>Which currencies and taxes can I use?</dt>
+            <dd>39 currencies, and any tax you name, such as GST, VAT or sales tax. Tax numbers, HSN and SAC codes and the total in words are there if you need them.</dd>
+          </div>
+          <div>
+            <dt>Is it only for invoices?</dt>
+            <dd>No. It also makes tax invoices, proforma invoices, quotes, estimates and receipts. When a client accepts a quote, turn it into an invoice from My invoices.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============ Start ============ -->
+    <section class="start" aria-labelledby="h-start">
+      <div class="in-wrap start-row">
+        <h2 id="h-start">Start with INV-0001</h2>
+        <a class="btn btn-primary btn-large" href="./">Make an invoice</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="in-foot">
+    <div class="in-wrap">
+      <p>Billsheet, a free invoice maker for freelancers and small businesses</p>
+      <!-- Gap: [contact email] and [privacy page] belong here -->
+    </div>
+  </footer>
+</body>
+</html>

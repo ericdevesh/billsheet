@@ -474,13 +474,27 @@
     renderQueued = true;
     requestAnimationFrame(() => { renderQueued = false; renderNow(); });
   }
+  let stamped = null; // the invoice and status last on screen
   function renderNow() {
     const T = compute(inv);
     previewEl.innerHTML = Tpl.render(makeCtx(inv, T, { preview: true, edit: true }));
+    const stampEl = $('.stamp', previewEl);
+    if (stampEl && stamped && stamped.id === inv.id && stamped.status !== inv.status) stampEl.classList.add('lands');
+    stamped = { id: inv.id, status: inv.status };
     fitPreview();
     updateEditorTotals(T);
-    $('#sample-line').hidden = !isEmpty(inv);
+    updateHeading();
+    $('#sample-line').style.visibility = isEmpty(inv) ? '' : 'hidden'; // keeps its space, so fields don't jump while typing
     if (activeTab === 'design') queueThumbs();
+  }
+
+  /* The heading names the invoice being worked on. */
+  function updateHeading() {
+    const title = (DOC_TYPES[inv.docType] || DOC_TYPES.invoice).title;
+    const client = inv.client.name.trim();
+    const text = isEmpty(inv) ? 'Make an invoice as a PDF' : `${String(inv.number).trim() || title}${client ? ` for ${client}` : ''}`;
+    const h = $('#editor-title');
+    if (h.textContent !== text) { h.textContent = text; h.title = text; }
   }
 
   function fitPreview() {
@@ -569,6 +583,7 @@
     updateImageFields();
     updateDocTypeUI();
     syncAccentUI();
+    $('#editor-intro').classList.toggle('is-working', !isEmpty(inv));
     autogrowAll();
     resetErrors();
   }
@@ -1269,20 +1284,24 @@
   function loadSample() {
     const s = SAMPLE_SCALE[inv.currency] || 1;
     const r = (n) => String(Math.round(n * s));
+    const india = inv.currency === 'INR';
     Object.assign(inv.business, {
-      name: 'Fernleaf Studio', email: SAMPLE_EMAIL, phone: '+1 555 0142',
-      address: '18 Harbour Street\nSpringfield 40210', website: 'www.example.com',
+      name: 'Fernleaf Studio', email: SAMPLE_EMAIL, phone: india ? '+91 98765 43210' : '+1 555 0142',
+      address: india ? '14 Lake View Road\nUdaipur 313001' : '18 Harbour Street\nSpringfield 40210', website: 'www.example.com',
     });
-    Object.assign(inv.client, { name: 'Brightside Bakery', email: 'accounts@example.com', phone: '', address: '7 Mill Lane\nRiverside 40388' });
+    Object.assign(inv.client, {
+      name: 'Brightside Bakery', email: 'accounts@example.com', phone: '',
+      address: india ? '7 Mill Lane\nJaipur 302001' : '7 Mill Lane\nRiverside 40388',
+    });
     inv.items = [
       { id: uid(), description: 'Brand identity design\nLogo, color palette and type system', qty: '1', rate: r(1200) },
       { id: uid(), description: 'Website design\nHome, menu, about and contact pages', qty: '4', rate: r(350) },
       { id: uid(), description: 'Social media templates', qty: '10', rate: r(25) },
     ];
-    if (!inv.taxes.length) inv.taxes = [{ id: uid(), label: TAX_NAME, rate: '10' }];
+    if (!inv.taxes.length) inv.taxes = [{ id: uid(), label: india ? 'GST' : TAX_NAME, rate: india ? '18' : '10' }];
     inv.payment = 'Bank transfer\nAccount name: Fernleaf Studio\nAccount no.: 0000 1234 5678';
     inv.notes = 'Thank you for your business. Please include the invoice number with your payment.';
-    inv.signName = 'Alex Morgan';
+    inv.signName = india ? 'Ananya Rao' : 'Alex Morgan';
     touch();
     fillForm();
     renderNow();
